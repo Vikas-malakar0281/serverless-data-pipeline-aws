@@ -31,7 +31,7 @@ This project is a graded assignment for the **Cloud and DevOps Foundations** cou
 - **Part B:** architecture design
 - **Part C:** AWS resource setup
 - **Part D:** output validation
-followed by the problems faced and a reflection. The full write-up is in the [`report/`](report/) folder.
+followed by the problems faced and a reflection. The full write-up is in the [`report/`](report/AWS_Serverless_Pipeline_Report.pdf) folder.
  
 ## Architecture
  
