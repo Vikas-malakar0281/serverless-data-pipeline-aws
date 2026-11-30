@@ -198,8 +198,6 @@ All evidence images are in the [`screenshots/`](screenshots/) folder.
  
 ![Screenshot 02-11](screenshots/02-11.png)
  
-![Screenshot 02-12](screenshots/02-12.png)
- 
 ![Screenshot 02-13](screenshots/02-13.png)
  
 ![Screenshot 02-14](screenshots/02-14.png)
