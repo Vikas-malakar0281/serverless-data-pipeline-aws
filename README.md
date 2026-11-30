@@ -166,7 +166,7 @@ All evidence images are in the [`screenshots/`](screenshots/) folder.
  
 | Screenshot | Problem |
 |---|---|
-| ![E1](screenshots/E1-lambda-role.png) | **E1:** access denied to `iam:ListPolicies` while creating the Lambda role |
+| ![E1](screenshots/E1-lambad-role.png) | **E1:** access denied to `iam:ListPolicies` while creating the Lambda role |
 | ![E2](screenshots/E2-lambda-execution.png) | **E2:** `AccessDenied` for `s3:PutObject` in the CloudWatch log |
 | ![E3](screenshots/E3-trigger-event.png) | **E3:** Triggers (0) before the S3 trigger was attached |
  
