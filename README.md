@@ -91,7 +91,7 @@ The Lambda function (baseline script, used as provided):
 3. reads the file with Python's `csv` module (rows = lines minus the header, columns = header length)
 4. prints the metrics as JSON to CloudWatch
 5. calls `put_item` on `FileProcessingMetadata`
-Before real uploads, a saved test event (`S3_CSV_Test`, see [`lambda/test-event.json`](lambda/test-event.json)) confirmed that the function returned status 200. The three CSVs were then uploaded one at a time, each firing the trigger separately.
+Before real uploads, a saved test event (`S3_CSV_Test`, see [`lambda/test-event.json`](lambda/s3csv_test.json)) confirmed that the function returned status 200. The three CSVs were then uploaded one at a time, each firing the trigger separately.
  
 ## Results and Validation
  
