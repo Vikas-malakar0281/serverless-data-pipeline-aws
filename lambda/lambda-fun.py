@@ -1,73 +1,84 @@
-"""
-assignment-lambda-fun
-Triggered by an S3 ObjectCreated event. Reads the uploaded CSV, collects basic
-metadata (size, rows, columns) and stores it in DynamoDB. Logs go to CloudWatch.
-"""
 
-import csv
 import json
-import logging
-import os
-import urllib.parse
-from datetime import datetime, timezone
-
 import boto3
+import datetime
+import csv
+import io
+import os
 
-logger = logging.getLogger()
-logger.setLevel(logging.INFO)
-
-s3 = boto3.client("s3")
-dynamodb = boto3.resource("dynamodb")
-
-TABLE_NAME = os.environ.get("TABLE_NAME", "FileProcessingMetadata")
-table = dynamodb.Table(TABLE_NAME)
+s3_client = boto3.client('s3')
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('FileProcessingMetadata')
 
 
-def _csv_stats(bucket, key):
-    """Stream the CSV from S3 and return (row_count, columns)."""
-    body = s3.get_object(Bucket=bucket, Key=key)["Body"]
-    lines = (line.decode("utf-8-sig") for line in body.iter_lines())
-    reader = csv.reader(lines)
+def upload_report(bucket_name, file_key, report_data):
+    """
+    Upload the processing report to the S3 bucket.
+    """
+    report_key = f"processing-reports/{file_key}.report.json"
 
-    columns = next(reader, [])
-    row_count = sum(1 for _ in reader)
-    return row_count, columns
+    s3_client.put_object(
+        Bucket=bucket_name,
+        Key=report_key,
+        Body=json.dumps(report_data, indent=4),
+        ContentType='application/json'
+    )
+
+    print(f"Processing report uploaded to: s3://{bucket_name}/{report_key}")
 
 
 def lambda_handler(event, context):
-    logger.info("Received event: %s", json.dumps(event))
+    record = event['Records'][0]
+    bucket_name = record['s3']['bucket']['name']
+    file_key = record['s3']['object']['key']
+    file_size = record['s3']['object']['size']
 
-    processed = []
+    file_extension = os.path.splitext(file_key)[1].lower()
+    timestamp = datetime.datetime.utcnow().isoformat()
 
-    for record in event.get("Records", []):
-        bucket = record["s3"]["bucket"]["name"]
-        key = urllib.parse.unquote_plus(record["s3"]["object"]["key"])
-        size = record["s3"]["object"].get("size", 0)
+    rows = None
+    columns = None
 
-        item = {
-            "file_name": key,  # must match the table's partition key name
-            "bucket": bucket,
-            "file_size_bytes": size,
-            "processed_at": datetime.now(timezone.utc).isoformat(),
+    if file_extension != '.csv':
+        print(f"Unsupported file type: {file_extension}")
+        return {"statusCode": 400, "body": "Only CSV files are supported"}
+
+    # Download CSV from S3
+    response = s3_client.get_object(Bucket=bucket_name, Key=file_key)
+    content = response['Body'].read().decode('utf-8')
+    csv_reader = csv.reader(io.StringIO(content))
+
+    data = list(csv_reader)
+    rows = len(data) - 1 if len(data) > 1 else 0
+    columns = len(data[0]) if data else 0
+
+    log_message = {
+        "file_name": file_key,
+        "file_type": file_extension,
+        "file_size_bytes": file_size,
+        "rows": rows,
+        "columns": columns,
+        "processed_at": timestamp
+    }
+
+    print("Processed File Metrics:", json.dumps(log_message))
+
+    # Insert record into DynamoDB
+    table.put_item(
+        Item={
+            "file_name": file_key,
+            "processed_at": timestamp,
+            "file_type": file_extension,
+            "file_size_bytes": file_size,
+            "rows": rows,
+            "columns": columns
         }
+    )
 
-        try:
-            logger.info("Processing s3://%s/%s", bucket, key)
-            row_count, columns = _csv_stats(bucket, key)
-            item.update(
-                {
-                    "row_count": row_count,
-                    "column_count": len(columns),
-                    "columns": columns,
-                    "status": "PROCESSED",
-                }
-            )
-            logger.info("Processed %s: %d rows, %d columns", key, row_count, len(columns))
-        except Exception as exc:
-            logger.exception("Failed to process s3://%s/%s", bucket, key)
-            item.update({"status": "FAILED", "error": str(exc)})
+    # Upload JSON processing report to S3
+    upload_report(bucket_name, file_key, log_message)
 
-        table.put_item(Item=item)
-        processed.append({"file": key, "status": item["status"]})
-
-    return {"statusCode": 200, "body": json.dumps(processed)}
+    return {
+        "statusCode": 200,
+        "body": json.dumps(log_message)
+    }
