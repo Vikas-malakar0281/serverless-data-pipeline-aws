@@ -35,7 +35,7 @@ followed by the problems faced and a reflection. The full write-up is in the [`r
  
 ## Architecture
  
-![Architecture](architecture/architecture.png)
+![Architecture](architecture/serverless_data_pipeline_architecture.png)
  
 1. A data analyst (IAM user `Assignment`) uploads a CSV file to the S3 bucket.
 2. S3 raises an `ObjectCreated` event notification that invokes the Lambda function.
