@@ -1,0 +1,21 @@
+{
+	"Version": "2012-10-17",
+	"Statement": [
+		{
+			"Sid": "ReadUploadedCSVFiles",
+			"Effect": "Allow",
+			"Action": [
+				"s3:GetObject"
+			],
+			"Resource": "arn:aws:s3:::cs-p-assignment-bucket/*"
+		},
+		{
+			"Sid": "WriteFileMetadataToDynamoDB",
+			"Effect": "Allow",
+			"Action": [
+				"dynamodb:PutItem"
+			],
+			"Resource": "arn:aws:dynamodb:ap-south-1:446751482112:table/FileProcessingMetadata"
+		}
+	]
+}
